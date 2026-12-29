@@ -46,7 +46,42 @@ python3 verify_path.py
 
 Python 표준 라이브러리로 11개 파일의 5,423개 지점을 읽습니다. 접근 경로가 서로 다른지, 삽입 깊이와 공통 구간이 유지되는지 검사합니다. 저장 좌표를 검사하므로 충돌 여유, 실물 정밀도와 체결 성공률은 별도 시험이 필요합니다.
 
-[![F2 planning and offline checks](docs/architecture/system.svg)](docs/architecture/system.svg)
+## System architecture
+
+The planner varies the approach while preserving the insertion stroke. The offline checker compares saved right-arm files and does not operate the robot.
+
+[![F2 waypoint planning and trajectory checks](docs/architecture/system.svg)](docs/architecture/system.svg)
+
+<details>
+<summary>View the Mermaid diagram</summary>
+
+```mermaid
+flowchart TB
+    A(["Arm anchors · waypoint_telep_ui.py"])
+    B(["Timing controls · Speed scale · dwell"])
+    C["waypoint_curve_generator.py · Interpolate Cartesian waypoints"]
+    D["Waypoint editor · Per-arm segment timing"]
+    E["waypoint_telep_node.cpp · Cartesian targets → joint path"]
+    F[("Straight reference · 1 × 493 waypoints")]
+    G[("Approach variants · 10 × 493 waypoints")]
+    H{"verify_path.py · 11 distinct approaches · 5,423 points"}
+    I(["Shared segment · 221–274 · all fields equal"])
+    J(["Insertion · 241 → 247 · Z −20 mm"])
+    K(["Dwell and retract · 1.5 s · q₂₅₃ = q₂₄₁"])
+    A -->|"anchors"| C
+    B -->|"timing"| D
+    C -->|"poses"| E
+    D -->|"speed · dwell"| E
+    E -->|"baseline"| F
+    E -->|"variants"| G
+    F -->|"reference JSON"| H
+    G -->|"candidate JSON"| H
+    H -->|"exact match"| I
+    H -->|"fixed axis"| J
+    H -->|"return pose"| K
+```
+
+</details>
 
 ## 구현 살펴보기
 
