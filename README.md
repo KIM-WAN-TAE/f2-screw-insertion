@@ -2,13 +2,21 @@
 
 # F2 · 드릴 나사 삽입 경로 설계
 
-## 코드 개요
+## 언제 사용하나요?
 
-접근 경로가 달라져도 드릴 끝이 같은 축을 따라 내려가도록 설계했습니다. 저는 양팔 경로 편집과 보간을 개선하고 **직선 기준 경로 1개와 변형 경로 10개**의 삽입 구간을 비교했습니다.
+같은 나사에 드릴을 여러 방향에서 접근시킬 때 사용합니다. 접근 경로만 바꾸고 실제로 나사를 누르는 구간은 고정해, 경로에 따른 차이를 비교할 수 있습니다.
 
-**주요 기여** · 11개 접근 경로에서 같은 접촉 구간을 재사용하도록 했습니다. 경로마다 축이 흔들리거나 복귀 관절각이 달라지면 검증기가 실패합니다.
+> **예시** · 직선 1개와 곡선 변형 10개를 비교합니다. 11개 경로 모두 241번 지점에서 진입하고 247번에서 20 mm 아래로 내려간 뒤 1.5초 멈춥니다.
 
-[`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py) · [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py) · [`verify_path.py`](verify_path.py)
+## 핵심 기능과 동작 원리
+
+| 기능별 코드 | 처리 방식과 결과 |
+| --- | --- |
+| [경로 편집](waypoint_telep/scripts/waypoint_telep_ui.py#L1726-L1744) | 왼팔과 오른팔의 기준점을 따로 지정하고 구간별 속도와 시간을 조정합니다. |
+| [중간점 생성](waypoint_telep/scripts/waypoint_curve_generator.py#L204-L374) | 기준점 사이를 보간해 로봇에 보내기 전에 경로 모양을 확인합니다. |
+| [접촉 검증](verify_path.py#L24-L38) | 221–274번 구간을 기준 경로와 비교하고 공구 축, 삽입 깊이, 복귀 시 관절각을 검사합니다. |
+
+**주요 기여** · 양팔 편집기와 보간 로직을 개선했습니다. 저장된 5,423개 지점으로 경로 일관성을 검사할 수 있으며, 실제 충돌 여유는 장비에서 따로 확인해야 합니다.
 
 [아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
 
@@ -54,6 +62,13 @@ flowchart TB
     H -->|"fixed axis"| J
     H -->|"after 1.5 s"| K
 ```
+
+</details>
+
+<details>
+<summary>Source files</summary>
+
+[`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py) · [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py) · [`verify_path.py`](verify_path.py)
 
 </details>
 

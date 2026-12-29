@@ -2,13 +2,21 @@
 
 # F2 · Planning a drill approach for screw insertion
 
-## Code overview
+## When to use it
 
-I wanted to vary how the drill approached the screw while keeping the contact motion fixed. I worked on bimanual waypoint editing and interpolation, then compared **one straight reference with ten approach variants**.
+Use this planner to approach the same screw from different directions. It varies the approach while holding the contact motion fixed, so each trial changes one part of the task.
 
-**Contribution** · The 11 approaches share a fixed contact segment. The verifier rejects changes to the tool axis or return joint angles.
+> **Example** · The set contains one straight reference and ten variants. All enter at waypoint 241, reach 20 mm below it at 247 and dwell for 1.5 seconds.
 
-[`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py) · [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py) · [`verify_path.py`](verify_path.py)
+## How it works
+
+| Source by feature | What the code does |
+| --- | --- |
+| [Edit](waypoint_telep/scripts/waypoint_telep_ui.py#L1726-L1744) | Place anchors for each arm and set segment speed and timing. |
+| [Interpolate](waypoint_telep/scripts/waypoint_curve_generator.py#L204-L374) | Generate intermediate targets between anchors and preview the path before publication. |
+| [Verify](verify_path.py#L24-L38) | Compare waypoints 221–274 with the reference, then check the tool axis, depth and return joint angles. |
+
+**My contribution** · I improved the bimanual editor and interpolation. The 5,423 saved points support consistency checks. Physical clearance still needs a workcell test.
 
 [Architecture](#system-architecture) · [Quick start](#quick-start)
 
@@ -54,6 +62,13 @@ flowchart TB
     H -->|"fixed axis"| J
     H -->|"after 1.5 s"| K
 ```
+
+</details>
+
+<details>
+<summary>Source files</summary>
+
+[`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py) · [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py) · [`verify_path.py`](verify_path.py)
 
 </details>
 
