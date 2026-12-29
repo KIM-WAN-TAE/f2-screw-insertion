@@ -2,49 +2,15 @@
 
 # F2 · 드릴 나사 삽입 경로 설계
 
+## 코드 개요
+
 접근 경로가 달라져도 드릴 끝이 같은 축을 따라 내려가도록 설계했습니다. 저는 양팔 경로 편집과 보간을 개선하고 **직선 기준 경로 1개와 변형 경로 10개**의 삽입 구간을 비교했습니다.
 
-[![F2 approach paths and shared insertion segment](trajectories/final_path_comparison.png)](trajectories/final_path_comparison.png)
+**주요 기여** · 11개 접근 경로에서 같은 접촉 구간을 재사용하도록 했습니다. 경로마다 축이 흔들리거나 복귀 관절각이 달라지면 검증기가 실패합니다.
 
-## 작업 범위와 전체 코드 지도
+[`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py) · [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py) · [`verify_path.py`](verify_path.py)
 
-이 레포지토리는 단순한 waypoint 생성 결과만 모아 둔 저장소가 아닙니다. F2
-나사 삽입 작업의 원본 구현은 [AI Worker `rl_intern` 브랜치](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern)와
-[Cyclo Intelligence `feature/rl_playground_simplify` 브랜치](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify)에
-있고, 이 레포지토리는 경로 계획·편집·검증을 재현 가능한 형태로 정리한
-포트폴리오 뷰입니다.
-
-| 영역 | 주요 코드 | 작업 내용 |
-|---|---|---|
-| 명령·작업 초기화 | [AI Worker `rl_intern`](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern) | F2 작업용 waypoint planning UI와 packing initial pose를 연결하고 작업 시작 조건을 정리 |
-| 경로 편집 UI | [`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py), [`web/`](waypoint_telep/web/) | 양팔 원본 지점, 보간점, 속도와 구간 시간을 편집·미리보기 |
-| 곡선·관절 계획 | [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py), [`waypoint_telep_node.cpp`](waypoint_telep/src/waypoint_telep_node.cpp) | 접근 경로를 변형하고 Cartesian waypoint를 관절 경로로 변환 |
-| 작업 데이터 | [`trajectories/`](trajectories/) | 직선 기준 1개와 접근 변형 10개의 20초 trajectory 및 핵심 waypoint 보관 |
-| 오프라인 검증 | [`verify_path.py`](verify_path.py), [`waypoint_telep/test/`](waypoint_telep/test/) | 5,423개 지점의 공통 구간, 20 mm 삽입, 대기·복귀, UI와 곡선 생성 로직 검사 |
-| 학습·추론 연계 | [Cyclo `feature/rl_playground_simplify`](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify) | TT-RTC inference, RLT training, 카메라 preview를 포함한 상위 작업 흐름과 연결 |
-
-전체 흐름은 `UI → 경로 생성 → 관절 계획 → trajectory 저장 → 오프라인 검증
-→ 로봇 작업 초기화`입니다. 실제 하드웨어 실행은 원본 ROS 2 workspace와
-기구 보정이 필요하며, 이 레포지토리는 장비 없이 재현할 수 있는 계획·데이터·
-로직 검증 범위를 담당합니다.
-
-## 경로를 바꿔도 유지해야 하는 조건
-
-| 지점 번호 | 동작 | 검증 기준 |
-|---|---|---|
-| 221–274 | 공통 구간 | 11개 파일에서 자세, 관절값, 속도 배율과 대기가 일치 |
-| 241 → 247 | 삽입 | 기준 프레임의 X·Y와 공구 자세를 유지하고 Z축으로 20 mm 하강 |
-| 247 → 253 | 대기와 복귀 | 1.5초 대기 후 241번의 관절값으로 복귀 |
-
-[주요 좌표](trajectories/key_waypoints.csv)와 [원본 검증 기록](trajectories/README.txt)의 번호는 1부터 시작합니다. 좌표 기준은 `arm_base_link`, 공구 끝은 `end_effector_r_link`입니다. 기록된 20초는 첫 지점 정렬을 마친 뒤부터 측정한 계획 시간입니다.
-
-## 장비 없이 검증하기
-
-```bash
-python3 verify_path.py
-```
-
-Python 표준 라이브러리로 11개 파일의 5,423개 지점을 읽습니다. 접근 경로가 서로 다른지, 삽입 깊이와 공통 구간이 유지되는지 검사합니다. 저장 좌표를 검사하므로 충돌 여유, 실물 정밀도와 체결 성공률은 별도 시험이 필요합니다.
+[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
 
 ## System architecture
 
@@ -90,6 +56,76 @@ flowchart TB
 ```
 
 </details>
+
+## 빠른 실행
+
+<details>
+<summary>이 브랜치 내려받기</summary>
+
+```bash
+git clone --branch main --single-branch https://github.com/KIM-WAN-TAE/f2-screw-insertion.git
+cd f2-screw-insertion
+```
+
+</details>
+
+**Python 3.12** · 저장소 루트에서 실행합니다.
+
+```bash
+python3 verify_path.py
+```
+
+각 493점으로 구성된 11개 경로에서 221–274번 구간이 일치하며 깊이 20.00 mm, 정지 1.50초를 확인합니다.
+
+### 실제 구동 조건과 순서
+
+ROS 2 작업 공간에 `ffw_bringup`, KDL 및 [패키지 의존성](waypoint_telep/package.xml)을 준비합니다. 아래 명령은 로봇 명령 발행을 끈 채 미리보기를 엽니다. 관절 경로 계산에는 로봇 상태와 TF가 필요합니다.
+
+```bash
+colcon build --packages-select waypoint_telep
+source install/setup.bash
+ros2 launch waypoint_telep waypoint_telep.launch.py publish_enabled:=false ui_host:=127.0.0.1
+```
+
+## 실험 기록
+
+[![F2 approach paths and shared insertion segment](trajectories/final_path_comparison.png)](trajectories/final_path_comparison.png)
+
+## 작업 범위와 전체 코드 지도
+
+이 레포지토리는 단순한 waypoint 생성 결과만 모아 둔 저장소가 아닙니다. F2
+나사 삽입 작업의 원본 구현은 [AI Worker `rl_intern` 브랜치](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern)와
+[Cyclo Intelligence `feature/rl_playground_simplify` 브랜치](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify)에
+있고, 이 레포지토리는 경로 계획·편집·검증을 재현 가능한 형태로 정리한
+포트폴리오 뷰입니다.
+
+| 영역 | 주요 코드 | 작업 내용 |
+|---|---|---|
+| 명령·작업 초기화 | [AI Worker `rl_intern`](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern) | F2 작업용 waypoint planning UI와 packing initial pose를 연결하고 작업 시작 조건을 정리 |
+| 경로 편집 UI | [`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py), [`web/`](waypoint_telep/web/) | 양팔 원본 지점, 보간점, 속도와 구간 시간을 편집·미리보기 |
+| 곡선·관절 계획 | [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py), [`waypoint_telep_node.cpp`](waypoint_telep/src/waypoint_telep_node.cpp) | 접근 경로를 변형하고 Cartesian waypoint를 관절 경로로 변환 |
+| 작업 데이터 | [`trajectories/`](trajectories/) | 직선 기준 1개와 접근 변형 10개의 20초 trajectory 및 핵심 waypoint 보관 |
+| 오프라인 검증 | [`verify_path.py`](verify_path.py), [`waypoint_telep/test/`](waypoint_telep/test/) | 5,423개 지점의 공통 구간, 20 mm 삽입, 대기·복귀, UI와 곡선 생성 로직 검사 |
+| 학습·추론 연계 | [Cyclo `feature/rl_playground_simplify`](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify) | TT-RTC inference, RLT training, 카메라 preview를 포함한 상위 작업 흐름과 연결 |
+
+전체 흐름은 `UI → 경로 생성 → 관절 계획 → trajectory 저장 → 오프라인 검증
+→ 로봇 작업 초기화`입니다. 실제 하드웨어 실행은 원본 ROS 2 workspace와
+기구 보정이 필요하며, 이 레포지토리는 장비 없이 재현할 수 있는 계획·데이터·
+로직 검증 범위를 담당합니다.
+
+## 경로를 바꿔도 유지해야 하는 조건
+
+| 지점 번호 | 동작 | 검증 기준 |
+|---|---|---|
+| 221–274 | 공통 구간 | 11개 파일에서 자세, 관절값, 속도 배율과 대기가 일치 |
+| 241 → 247 | 삽입 | 기준 프레임의 X·Y와 공구 자세를 유지하고 Z축으로 20 mm 하강 |
+| 247 → 253 | 대기와 복귀 | 1.5초 대기 후 241번의 관절값으로 복귀 |
+
+[주요 좌표](trajectories/key_waypoints.csv)와 [원본 검증 기록](trajectories/README.txt)의 번호는 1부터 시작합니다. 좌표 기준은 `arm_base_link`, 공구 끝은 `end_effector_r_link`입니다. 기록된 20초는 첫 지점 정렬을 마친 뒤부터 측정한 계획 시간입니다.
+
+## 장비 없이 검증하기
+
+Python 표준 라이브러리로 11개 파일의 5,423개 지점을 읽습니다. 접근 경로가 서로 다른지, 삽입 깊이와 공통 구간이 유지되는지 검사합니다. 저장 좌표를 검사하므로 충돌 여유, 실물 정밀도와 체결 성공률은 별도 시험이 필요합니다.
 
 ## 구현 살펴보기
 

@@ -2,49 +2,15 @@
 
 # F2 · Planning a drill approach for screw insertion
 
+## Code overview
+
 I wanted to vary how the drill approached the screw while keeping the contact motion fixed. I worked on bimanual waypoint editing and interpolation, then compared **one straight reference with ten approach variants**.
 
-[![F2 approach paths and shared insertion segment](trajectories/final_path_comparison.png)](trajectories/final_path_comparison.png)
+**Contribution** · The 11 approaches share a fixed contact segment. The verifier rejects changes to the tool axis or return joint angles.
 
-## Full task scope and code map
+[`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py) · [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py) · [`verify_path.py`](verify_path.py)
 
-This repository is not only a waypoint generator or a collection of saved
-paths. The original F2 task work lives in the [AI Worker `rl_intern` branch](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern)
-and the [Cyclo Intelligence `feature/rl_playground_simplify` branch](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify).
-This repository is the reproducible portfolio view of the planning, editing,
-and validation part of that full task.
-
-| Area | Main code | What I worked on |
-|---|---|---|
-| Command and task initialization | [AI Worker `rl_intern`](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern) | Connected the F2 waypoint-planning UI and packing initial pose to the task start conditions |
-| Path-editing UI | [`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py), [`web/`](waypoint_telep/web/) | Edited and previewed bimanual anchors, interpolated points, speed scales, and segment timing |
-| Curve and joint planning | [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py), [`waypoint_telep_node.cpp`](waypoint_telep/src/waypoint_telep_node.cpp) | Generated approach variants and converted Cartesian waypoints into joint paths |
-| Task data | [`trajectories/`](trajectories/) | Stored one straight reference, ten approach variants, and the key waypoints for the 20-second task |
-| Offline validation | [`verify_path.py`](verify_path.py), [`waypoint_telep/test/`](waypoint_telep/test/) | Checked 5,423 points, the common segment, 20 mm insertion, dwell/retract behavior, UI, and curve generation |
-| Learning and inference context | [Cyclo `feature/rl_playground_simplify`](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify) | Connected the task to the larger TT-RTC inference, RLT training, and camera-preview workflow |
-
-The complete F2 flow is `UI → path generation → joint planning → trajectory
-storage → offline validation → robot task initialization`. Physical execution
-still needs the upstream ROS 2 workspace and rig calibration; this repository
-covers the equipment-free planning, data, and logic checks.
-
-## What stays fixed
-
-| Waypoints | Motion | Acceptance criterion |
-|---|---|---|
-| 221–274 | Common segment | Poses, joint angles, speed scales and dwell times match across all 11 files. |
-| 241 → 247 | Insertion | Lower the tool 20 mm along negative Z with fixed X, Y and orientation. |
-| 247 → 253 | Dwell and retract | Wait 1.5 s, then return to the joint configuration at 241. |
-
-The [key poses](trajectories/key_waypoints.csv) and [planning notes](trajectories/README.txt) use one-based indices. Positions refer to `end_effector_r_link` in `arm_base_link`. The planned 20 seconds start after alignment with the first waypoint.
-
-## Check all paths offline
-
-```bash
-python3 verify_path.py
-```
-
-The standard-library check reads 5,423 saved waypoints. It compares the approaches, common segment, tool axis, depth and return pose. Collision clearance, physical accuracy and fastening success require separate measurements.
+[Architecture](#system-architecture) · [Quick start](#quick-start)
 
 ## System architecture
 
@@ -90,6 +56,76 @@ flowchart TB
 ```
 
 </details>
+
+## Quick start
+
+<details>
+<summary>Get this branch</summary>
+
+```bash
+git clone --branch main --single-branch https://github.com/KIM-WAN-TAE/f2-screw-insertion.git
+cd f2-screw-insertion
+```
+
+</details>
+
+**Python 3.12** · From the repository root
+
+```bash
+python3 verify_path.py
+```
+
+All 11 paths contain 493 points. Waypoints 221–274 match, with a 20.00 mm stroke and 1.50 s dwell.
+
+### Run the full workflow
+
+Use a ROS 2 workspace with `ffw_bringup`, KDL and the dependencies listed in [package.xml](waypoint_telep/package.xml). This starts the local preview with publishing disabled. Joint planning needs the robot state and TF tree.
+
+```bash
+colcon build --packages-select waypoint_telep
+source install/setup.bash
+ros2 launch waypoint_telep waypoint_telep.launch.py publish_enabled:=false ui_host:=127.0.0.1
+```
+
+## Demonstration
+
+[![F2 approach paths and shared insertion segment](trajectories/final_path_comparison.png)](trajectories/final_path_comparison.png)
+
+## Full task scope and code map
+
+This repository is not only a waypoint generator or a collection of saved
+paths. The original F2 task work lives in the [AI Worker `rl_intern` branch](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern)
+and the [Cyclo Intelligence `feature/rl_playground_simplify` branch](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify).
+This repository is the reproducible portfolio view of the planning, editing,
+and validation part of that full task.
+
+| Area | Main code | What I worked on |
+|---|---|---|
+| Command and task initialization | [AI Worker `rl_intern`](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern) | Connected the F2 waypoint-planning UI and packing initial pose to the task start conditions |
+| Path-editing UI | [`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py), [`web/`](waypoint_telep/web/) | Edited and previewed bimanual anchors, interpolated points, speed scales, and segment timing |
+| Curve and joint planning | [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py), [`waypoint_telep_node.cpp`](waypoint_telep/src/waypoint_telep_node.cpp) | Generated approach variants and converted Cartesian waypoints into joint paths |
+| Task data | [`trajectories/`](trajectories/) | Stored one straight reference, ten approach variants, and the key waypoints for the 20-second task |
+| Offline validation | [`verify_path.py`](verify_path.py), [`waypoint_telep/test/`](waypoint_telep/test/) | Checked 5,423 points, the common segment, 20 mm insertion, dwell/retract behavior, UI, and curve generation |
+| Learning and inference context | [Cyclo `feature/rl_playground_simplify`](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify) | Connected the task to the larger TT-RTC inference, RLT training, and camera-preview workflow |
+
+The complete F2 flow is `UI → path generation → joint planning → trajectory
+storage → offline validation → robot task initialization`. Physical execution
+still needs the upstream ROS 2 workspace and rig calibration; this repository
+covers the equipment-free planning, data, and logic checks.
+
+## What stays fixed
+
+| Waypoints | Motion | Acceptance criterion |
+|---|---|---|
+| 221–274 | Common segment | Poses, joint angles, speed scales and dwell times match across all 11 files. |
+| 241 → 247 | Insertion | Lower the tool 20 mm along negative Z with fixed X, Y and orientation. |
+| 247 → 253 | Dwell and retract | Wait 1.5 s, then return to the joint configuration at 241. |
+
+The [key poses](trajectories/key_waypoints.csv) and [planning notes](trajectories/README.txt) use one-based indices. Positions refer to `end_effector_r_link` in `arm_base_link`. The planned 20 seconds start after alignment with the first waypoint.
+
+## Check all paths offline
+
+The standard-library check reads 5,423 saved waypoints. It compares the approaches, common segment, tool axis, depth and return pose. Collision clearance, physical accuracy and fastening success require separate measurements.
 
 ## Follow the implementation
 
