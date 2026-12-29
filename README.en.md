@@ -6,6 +6,28 @@ I wanted to vary how the drill approached the screw while keeping the contact mo
 
 [![F2 approach paths and shared insertion segment](trajectories/final_path_comparison.png)](trajectories/final_path_comparison.png)
 
+## Full task scope and code map
+
+This repository is not only a waypoint generator or a collection of saved
+paths. The original F2 task work lives in the [AI Worker `rl_intern` branch](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern)
+and the [Cyclo Intelligence `feature/rl_playground_simplify` branch](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify).
+This repository is the reproducible portfolio view of the planning, editing,
+and validation part of that full task.
+
+| Area | Main code | What I worked on |
+|---|---|---|
+| Command and task initialization | [AI Worker `rl_intern`](https://github.com/KIM-WAN-TAE/ai_worker/tree/rl_intern) | Connected the F2 waypoint-planning UI and packing initial pose to the task start conditions |
+| Path-editing UI | [`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py), [`web/`](waypoint_telep/web/) | Edited and previewed bimanual anchors, interpolated points, speed scales, and segment timing |
+| Curve and joint planning | [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py), [`waypoint_telep_node.cpp`](waypoint_telep/src/waypoint_telep_node.cpp) | Generated approach variants and converted Cartesian waypoints into joint paths |
+| Task data | [`trajectories/`](trajectories/) | Stored one straight reference, ten approach variants, and the key waypoints for the 20-second task |
+| Offline validation | [`verify_path.py`](verify_path.py), [`waypoint_telep/test/`](waypoint_telep/test/) | Checked 5,423 points, the common segment, 20 mm insertion, dwell/retract behavior, UI, and curve generation |
+| Learning and inference context | [Cyclo `feature/rl_playground_simplify`](https://github.com/KIM-WAN-TAE/cyclo_intelligence/tree/feature/rl_playground_simplify) | Connected the task to the larger TT-RTC inference, RLT training, and camera-preview workflow |
+
+The complete F2 flow is `UI → path generation → joint planning → trajectory
+storage → offline validation → robot task initialization`. Physical execution
+still needs the upstream ROS 2 workspace and rig calibration; this repository
+covers the equipment-free planning, data, and logic checks.
+
 ## What stays fixed
 
 | Waypoints | Motion | Acceptance criterion |
