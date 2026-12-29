@@ -1,0 +1,18 @@
+[
+  {
+    "repo": "https://github.com/KIM-WAN-TAE/ai_worker",
+    "branch": "rl_intern",
+    "commit": "ee5f6b4bc5cf5c829bead51b35c2647b3743705d",
+    "paths": {
+      "waypoint_telep": "waypoint_telep"
+    }
+  },
+  {
+    "repo": "https://github.com/KIM-WAN-TAE/cyclo_intelligence",
+    "branch": "feature/rl_playground_simplify",
+    "commit": "baab55c1799b48ff847c85696be0e37cc1ebeda4",
+    "paths": {
+      "docker/waypoints/right_waypoints_common_insertion_20s_final_v2_20261105": "trajectories"
+    }
+  }
+]
