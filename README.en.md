@@ -48,7 +48,7 @@ The standard-library check reads 5,423 saved waypoints. It compares the approach
 
 ## System architecture
 
-The planner varies the approach while preserving the insertion stroke. The offline checker compares saved right-arm files and does not operate the robot.
+**What changes between the 11 drill paths?** The drill approaches the screw from different paths, then follows the same final segment. The offline check reads 5,423 saved points, compares the shared segment with the straight reference and verifies the 20 mm stroke, 1.5 s pause and return pose.
 
 [![F2 waypoint planning and trajectory checks](docs/architecture/system.svg)](docs/architecture/system.svg)
 
@@ -57,17 +57,25 @@ The planner varies the approach while preserving the insertion stroke. The offli
 
 ```mermaid
 flowchart TB
-    A(["Arm anchors · waypoint_telep_ui.py"])
+    A(["Arm waypoints · waypoint_telep_ui.py"])
     B(["Timing controls · Speed scale · dwell"])
-    C["waypoint_curve_generator.py · Interpolate Cartesian waypoints"]
+    C["waypoint_curve_generator.py · Interpolate between chosen poses"]
     D["Waypoint editor · Per-arm segment timing"]
-    E["waypoint_telep_node.cpp · Cartesian targets → joint path"]
+    E["waypoint_telep_node.cpp · Convert tool poses to joint angles"]
     F[("Straight reference · 1 × 493 waypoints")]
     G[("Approach variants · 10 × 493 waypoints")]
-    H{"verify_path.py · 11 distinct approaches · 5,423 points"}
-    I(["Shared segment · 221–274 · all fields equal"])
-    J(["Insertion · 241 → 247 · Z −20 mm"])
-    K(["Dwell and retract · 1.5 s · q₂₅₃ = q₂₄₁"])
+    H{"verify_path.py · Are all approaches distinct and insertions equal?"}
+    I(["Shared segment · Points 221–274 match"])
+    J(["Insertion · 241 → 247 · 20 mm down"])
+    K(["Pause and retract · 253 returns to pose 241"])
+    classDef source fill:#f2f5f9,stroke:#728399,color:#2b435e,stroke-width:2px
+    class A,B,F,G source
+    classDef operation fill:#ebf4ff,stroke:#447bbc,color:#123f77,stroke-width:2px
+    class C,D,E operation
+    classDef decision fill:#fff5dc,stroke:#b7761a,color:#7a4505,stroke-width:2px
+    class H decision
+    classDef result fill:#e4f7f1,stroke:#238270,color:#085949,stroke-width:2px
+    class I,J,K result
     A -->|"anchors"| C
     B -->|"timing"| D
     C -->|"poses"| E
@@ -78,7 +86,7 @@ flowchart TB
     G -->|"candidate JSON"| H
     H -->|"exact match"| I
     H -->|"fixed axis"| J
-    H -->|"return pose"| K
+    H -->|"after 1.5 s"| K
 ```
 
 </details>
