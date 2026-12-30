@@ -18,16 +18,25 @@
 
 **주요 기여** · 양팔 편집기와 보간 로직을 개선했습니다. 저장된 5,423개 지점으로 경로 일관성을 검사할 수 있으며, 실제 충돌 여유는 장비에서 따로 확인해야 합니다.
 
-[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
+[아키텍처](#시스템-아키텍처) · [빠른 실행](#빠른-실행)
 
-## System architecture
+<a name="system-architecture"></a>
 
-**What changes between the 11 drill paths?** The drill approaches the screw from different paths, then follows the same final segment. The offline check reads 5,423 saved points, compares the shared segment with the straight reference and verifies the 20 mm stroke, 1.5 s pause and return pose.
+## 시스템 아키텍처
 
-[![F2 waypoint planning and trajectory checks](docs/architecture/system.svg)](docs/architecture/system.svg)
+**한국어** · [English](README.en.md#system-architecture)
+
+드릴을 나사까지 가져가는 경로를 바꾸면서도 삽입 조건을 같게 유지할 수 있는지 검사합니다. 편집기는 경로를 만들고 검증기는 저장된 결과를 독립적으로 읽습니다.
+
+1. **경로 설계** · 양팔의 기준 자세와 구간별 속도·정지 시간을 정합니다. 곡선 생성기가 기준점 사이에 공구가 지나갈 자세를 채웁니다.
+2. **관절 목표 생성** · 로봇이 각 자세를 만들 수 있도록 공구 자세를 관절각으로 바꿉니다. 비교 대상은 오른팔 직선 경로 1개와 변형 10개로, 각각 493개 지점입니다.
+3. **접근과 삽입 분리** · `verify_path.py`는 앞부분이 서로 다른지 확인하고 221–274번 지점을 직선 기준과 대조합니다. 삽입 구간이 달라졌다면 같은 조건의 실험으로 볼 수 없습니다.
+4. **삽입 동작 확인** · 241번 자세에서 축을 유지한 채 247번까지 20 mm 내려가 1.5초 멈추고 253번에서 원래 관절각으로 돌아와야 통과합니다. 이 검사는 파일 안의 경로만 평가합니다.
+
+[![F2 · 드릴 나사 삽입 경로 설계 시스템 구성과 데이터 흐름](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
-<summary>View the Mermaid diagram</summary>
+<summary>Mermaid 구조도 보기</summary>
 
 ```mermaid
 flowchart TB
@@ -66,7 +75,7 @@ flowchart TB
 </details>
 
 <details>
-<summary>Source files</summary>
+<summary>관련 소스와 인터페이스</summary>
 
 [`waypoint_telep_ui.py`](waypoint_telep/scripts/waypoint_telep_ui.py) · [`waypoint_curve_generator.py`](waypoint_telep/scripts/waypoint_curve_generator.py) · [`verify_path.py`](verify_path.py)
 
