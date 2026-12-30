@@ -26,9 +26,9 @@
 
 **한국어** · [English](README.en.md#system-architecture)
 
-드릴을 나사까지 가져가는 경로를 바꾸면서도 삽입 조건을 같게 유지할 수 있는지 검사합니다. 편집기는 경로를 만들고 검증기는 저장된 결과를 독립적으로 읽습니다.
+접근 경로만 바꾼 실험인지 확인하려면 드릴이 나사에 닿는 구간을 고정해야 합니다. 검증기는 직선 기준 경로와 변형 10개의 **221–274번 지점**을 대조하고, 삽입 깊이와 정지 시간도 확인합니다.
 
-[![F2 · 접근 경로가 달라도 삽입 동작은 같을까?](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
+[![F2 · 접근 경로와 삽입 구간의 분리 검증](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
 
 <details>
 <summary>단계별 동작 설명</summary>

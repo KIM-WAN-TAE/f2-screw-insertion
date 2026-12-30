@@ -24,9 +24,9 @@ Use this planner to approach the same screw from different directions. It varies
 
 [한국어](README.md#시스템-아키텍처) · **English**
 
-The experiment varies how the drill reaches the screw while keeping insertion conditions constant. The editor builds trajectories and a separate verifier checks the saved results.
+To isolate the effect of the approach, the drill must follow the same contact path in every trial. The verifier compares **waypoints 221–274** in ten variants against the straight reference and checks insertion depth and dwell time.
 
-[![F2 · Does the drill follow the same insertion stroke?](docs/architecture/system.svg)](docs/architecture/system.svg)
+[![F2 · Checking the approach and insertion separately](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
 <summary>How each step works</summary>
