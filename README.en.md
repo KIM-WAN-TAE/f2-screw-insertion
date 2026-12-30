@@ -26,15 +26,20 @@ Use this planner to approach the same screw from different directions. It varies
 
 The experiment varies how the drill reaches the screw while keeping insertion conditions constant. The editor builds trajectories and a separate verifier checks the saved results.
 
+[![F2 · Does the drill follow the same insertion stroke?](docs/architecture/system.svg)](docs/architecture/system.svg)
+
+<details>
+<summary>How each step works</summary>
+
 1. **Design the path** · Set anchor poses, speed and dwell time for each arm. The curve generator interpolates the tool poses between anchors.
 2. **Generate joint targets** · Convert tool poses to joint angles. The comparison set contains one straight right-arm path and ten variants, each with 493 waypoints.
 3. **Isolate the approach** · The verifier checks that approaches differ and compares points 221–274 against the straight reference. A changed contact segment would confound the comparison.
 4. **Check the stroke** · From point 241 the drill must descend 20 mm on a fixed axis to 247, dwell for 1.5 seconds and regain its entry joint angles at 253. This check evaluates saved trajectories only.
 
-[![F2 waypoint planning and trajectory checks](docs/architecture/system.svg)](docs/architecture/system.svg)
+</details>
 
 <details>
-<summary>View the Mermaid diagram</summary>
+<summary>View detailed flow · Mermaid</summary>
 
 ```mermaid
 flowchart TB
